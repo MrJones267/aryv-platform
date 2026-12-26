@@ -35,7 +35,7 @@
     "@types/express-validator": "^2.20.33",
     "@types/node-cron": "^3.0.11",
     "aws-sdk": "^2.1693.0",
-    "axios": "^1.21.0",
+    "axios": "^1.23.0",
     "bcrypt": "^6.0.0",
     "bcryptjs": "^2.4.3",
     "compression": "^1.8.1",
