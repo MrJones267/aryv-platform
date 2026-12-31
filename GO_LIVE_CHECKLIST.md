@@ -24,7 +24,7 @@ Tick an item only when you have seen it work. Items marked *not confirmed* may a
 - [ ] 🟡 Clear the high and critical advisories in the mobile app
 - [ ] 🟡 Make the repository private, if it does not need to be public
 - [x] 🟡 GitHub secret scanning and push protection on
-- [ ] 🟡 Branch protection on `main`
+- [x] 🟡 Branch protection on `main`: pull requests only, with six required checks
 - [ ] 🟢 Tag a release candidate (no tags exist)
 
 ## 2. Backend and operations
@@ -43,7 +43,7 @@ Tick an item only when you have seen it work. Items marked *not confirmed* may a
 ## 3. Payments and legal
 
 - [x] 🔴 Cash payment, confirmed by both rider and driver
-- [~] 🔴 Launch cash only: the app must not offer mobile money or the wallet, in the build that ships
+- [~] 🔴 Launch cash only: merged 31 December 2026; confirm it in the build that ships
 - [ ] 🟡 Decide what to do with bookings left pending by mobile money
 - [ ] 🟢 Connect one mobile money provider, then wallet top-up and driver payouts (after launch)
 - [x] 🔴 Privacy Policy and Terms published
