@@ -2,12 +2,13 @@
  * @fileoverview Tests for Button component
  * @author Oabona-Majoko
  * @created 2025-01-21
- * @lastModified 2025-01-21
+ * @lastModified 2026-12-31
  */
 
 import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
 import { Button } from '../Button';
+import { I18nProvider } from '../../../i18n/I18nContext';
 
 describe('Button Component', () => {
   const mockOnPress = jest.fn();
@@ -81,7 +82,9 @@ describe('Button Component', () => {
 
     it('shows loading state', () => {
       const { getByText } = render(
-        <Button title="Submit" onPress={mockOnPress} loading />
+        <Button title="Submit" onPress={mockOnPress} loading />,
+        // The label is translated; without the provider the key itself shows.
+        { wrapper: I18nProvider }
       );
       
       expect(getByText('Loading...')).toBeTruthy();
@@ -89,7 +92,9 @@ describe('Button Component', () => {
 
     it('does not call onPress when loading', () => {
       const { getByText } = render(
-        <Button title="Submit" onPress={mockOnPress} loading />
+        <Button title="Submit" onPress={mockOnPress} loading />,
+        // The label is translated; without the provider the key itself shows.
+        { wrapper: I18nProvider }
       );
       
       fireEvent.press(getByText('Loading...'));
