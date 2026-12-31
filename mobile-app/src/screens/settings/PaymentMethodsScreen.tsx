@@ -2,7 +2,7 @@
  * @fileoverview Payment Methods management screen
  * @author Oabona-Majoko
  * @created 2025-01-27
- * @lastModified 2026-10-30
+ * @lastModified 2026-12-31
  */
 
 import React, { useState, useEffect } from 'react';
@@ -14,12 +14,10 @@ import {
   ScrollView,
   TouchableOpacity,
   Alert,
-  Modal,
-  TextInput,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialIcons';
 import { colors } from '../../theme';
-import { paymentApi, SavedPaymentMethod, PaymentProvider } from '../../services/api';
+import { paymentApi, SavedPaymentMethod } from '../../services/api';
 import logger from '../../services/LoggingService';
 import { useI18n } from '../../i18n/I18nContext';
 
@@ -41,31 +39,10 @@ interface PaymentMethod {
   icon: string;
 }
 
-interface AddMobileMoneyFormData {
-  phone: string;
-  provider: PaymentProvider;
-  accountName: string;
-}
-
-const MOBILE_MONEY_PROVIDERS: { value: PaymentProvider; label: string; icon: string }[] = [
-  { value: 'orange_money', label: 'Orange Money', icon: 'phone-android' },
-  { value: 'mtn_momo', label: 'MTN MoMo', icon: 'phone-android' },
-  { value: 'mpesa', label: 'M-Pesa', icon: 'phone-android' },
-  { value: 'fnb_ewallet', label: 'FNB eWallet', icon: 'account-balance' },
-];
-
 const PaymentMethodsScreen: React.FC<PaymentMethodsScreenProps> = ({ navigation }) => {
   const { t } = useI18n();
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-
-  const [isAddMobileMoneyVisible, setIsAddMobileMoneyVisible] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
-  const [mobileMoneyForm, setMobileMoneyForm] = useState<AddMobileMoneyFormData>({
-    phone: '',
-    provider: 'orange_money',
-    accountName: '',
-  });
 
   useEffect(() => {
     loadPaymentMethods();
@@ -139,55 +116,14 @@ const PaymentMethodsScreen: React.FC<PaymentMethodsScreenProps> = ({ navigation 
     );
   };
 
-  const handleAddMobileMoney = async (): Promise<void> => {
-    if (!mobileMoneyForm.phone) {
-      Alert.alert(t('common.error'), t('st.pleaseEnterYourMobileMoney'));
-      return;
-    }
-
-    setIsSaving(true);
-    try {
-      const response = await paymentApi.addMobileMoney({
-        phone: mobileMoneyForm.phone,
-        provider: mobileMoneyForm.provider,
-        accountName: mobileMoneyForm.accountName || undefined,
-        setAsDefault: paymentMethods.length === 0,
-      });
-
-      if (response.success && response.data) {
-        setPaymentMethods(prev => [...prev, mapSavedMethod(response.data!)]);
-      } else {
-        const providerLabel = MOBILE_MONEY_PROVIDERS.find(p => p.value === mobileMoneyForm.provider)?.label || t('paySel.mobileMoney');
-        setPaymentMethods(prev => [...prev, {
-          id: Date.now().toString(),
-          type: 'mobile',
-          name: providerLabel,
-          phone: mobileMoneyForm.phone,
-          provider: mobileMoneyForm.provider,
-          isDefault: prev.length === 0,
-          icon: 'phone-android',
-        }]);
-      }
-
-      setIsAddMobileMoneyVisible(false);
-      setMobileMoneyForm({ phone: '', provider: 'orange_money', accountName: '' });
-      Alert.alert(t('common.success'), t('st.mobileMoneyAccountAdded'));
-    } catch (error) {
-      Alert.alert(t('common.error'), t('st.failedToAddMobileMoney'));
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
   const renderHeader = (): React.ReactNode => (
     <View style={styles.header}>
       <TouchableOpacity onPress={() => navigation.goBack()}>
         <Icon name="arrow-back" size={24} color={colors.text.primary} />
       </TouchableOpacity>
       <Text style={styles.headerTitle}>{t('nav.paymentMethods')}</Text>
-      <TouchableOpacity onPress={() => setIsAddMobileMoneyVisible(true)}>
-        <Icon name="add" size={24} color={colors.primary} />
-      </TouchableOpacity>
+      {/* Keeps the title centred opposite the back arrow. */}
+      <View style={styles.headerSpacer} />
     </View>
   );
 
@@ -243,19 +179,6 @@ const PaymentMethodsScreen: React.FC<PaymentMethodsScreenProps> = ({ navigation 
     </View>
   );
 
-  const renderAddOptions = (): React.ReactNode => (
-    <View style={styles.addOptions}>
-      <TouchableOpacity
-        style={styles.addOptionCard}
-        onPress={() => setIsAddMobileMoneyVisible(true)}
-      >
-        <Icon name="phone-android" size={32} color={colors.primary} />
-        <Text style={styles.addOptionTitle}>{t('st.addMobileMoney')}</Text>
-        <Text style={styles.addOptionSubtitle}>{t('st.orangeMoneyMPesaMtn')}</Text>
-      </TouchableOpacity>
-    </View>
-  );
-
   return (
     <SafeAreaView style={styles.container}>
       {renderHeader()}
@@ -269,92 +192,18 @@ const PaymentMethodsScreen: React.FC<PaymentMethodsScreenProps> = ({ navigation 
         
         <View style={styles.section}>
           {/* Cards are not accepted. The card form that was here sent the full
-              card number and CVV to our server, which must never hold them. */}
+              card number and CVV to our server, which must never hold them.
+              Mobile money accounts cannot be added until a provider is
+              connected; ones saved earlier are still listed for removal. */}
           <View style={styles.cashNote}>
             <Icon name="payments" size={22} color={colors.primary} />
             <Text style={styles.cashNoteText}>
               {t('st.payYourDriverInCash')}
             </Text>
           </View>
-          <Text style={styles.sectionTitle}>{t('st.addNewPaymentMethod')}</Text>
-          {renderAddOptions()}
         </View>
       </ScrollView>
 
-      {/* Add Mobile Money Modal */}
-      <Modal
-        visible={isAddMobileMoneyVisible}
-        animationType="slide"
-        presentationStyle="pageSheet"
-      >
-        <SafeAreaView style={styles.modalContainer}>
-          <View style={styles.modalHeader}>
-            <TouchableOpacity onPress={() => setIsAddMobileMoneyVisible(false)}>
-              <Icon name="close" size={24} color={colors.text.primary} />
-            </TouchableOpacity>
-            <Text style={styles.modalTitle}>{t('st.addMobileMoney')}</Text>
-            <TouchableOpacity onPress={handleAddMobileMoney} disabled={isSaving}>
-              <Text style={[styles.modalSaveButton, isSaving && { opacity: 0.5 }]}>
-                {isSaving ? 'Saving...' : t('common.save')}
-              </Text>
-            </TouchableOpacity>
-          </View>
-
-          <ScrollView style={styles.modalContent}>
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>{t('st.provider')}</Text>
-              <View style={styles.providerGrid}>
-                {MOBILE_MONEY_PROVIDERS.map((provider) => (
-                  <TouchableOpacity
-                    key={provider.value}
-                    style={[
-                      styles.providerOption,
-                      mobileMoneyForm.provider === provider.value && styles.providerSelected,
-                    ]}
-                    onPress={() => setMobileMoneyForm(prev => ({ ...prev, provider: provider.value }))}
-                  >
-                    <Icon
-                      name={provider.icon}
-                      size={22}
-                      color={mobileMoneyForm.provider === provider.value ? colors.primary : colors.text.secondary}
-                    />
-                    <Text
-                      style={[
-                        styles.providerLabel,
-                        mobileMoneyForm.provider === provider.value && styles.providerLabelSelected,
-                      ]}
-                    >
-                      {provider.label}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            </View>
-
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>{t('rf.phoneNumber')}</Text>
-              <TextInput
-                style={styles.input}
-                value={mobileMoneyForm.phone}
-                onChangeText={(value) => setMobileMoneyForm(prev => ({ ...prev, phone: value }))}
-                placeholder="+267 7X XXX XXX"
-                keyboardType="phone-pad"
-              />
-            </View>
-
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>{t('st.accountNameOptional')}</Text>
-              <TextInput
-                style={styles.input}
-                value={mobileMoneyForm.accountName}
-                onChangeText={(value) => setMobileMoneyForm(prev => ({ ...prev, accountName: value }))}
-                placeholder={t('st.nameOnTheAccount')}
-                autoCapitalize="words"
-              />
-            </View>
-          </ScrollView>
-        </SafeAreaView>
-      </Modal>
     </SafeAreaView>
   );
 };
@@ -387,6 +236,9 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     borderBottomWidth: 1,
     borderBottomColor: colors.border.light,
+  },
+  headerSpacer: {
+    width: 24,
   },
   headerTitle: {
     fontSize: 18,
@@ -480,108 +332,6 @@ const styles = StyleSheet.create({
   },
   deleteButton: {
     paddingHorizontal: 8,
-  },
-  addOptions: {
-    gap: 12,
-  },
-  addOptionCard: {
-    backgroundColor: colors.background.secondary,
-    borderRadius: 12,
-    padding: 20,
-    alignItems: 'center',
-    borderWidth: 2,
-    borderColor: 'transparent',
-    borderStyle: 'dashed',
-  },
-  addOptionTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: colors.text.primary,
-    marginTop: 8,
-    marginBottom: 4,
-  },
-  addOptionSubtitle: {
-    fontSize: 14,
-    color: colors.text.secondary,
-  },
-  modalContainer: {
-    flex: 1,
-    backgroundColor: colors.background.primary,
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border.light,
-  },
-  modalTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: colors.text.primary,
-  },
-  modalSaveButton: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: colors.primary,
-  },
-  modalContent: {
-    flex: 1,
-    padding: 20,
-  },
-  inputGroup: {
-    marginBottom: 20,
-  },
-  label: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: colors.text.primary,
-    marginBottom: 8,
-  },
-  input: {
-    backgroundColor: colors.background.secondary,
-    borderWidth: 1,
-    borderColor: colors.border.light,
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    fontSize: 16,
-    color: colors.text.primary,
-  },
-  rowInputs: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-  },
-  providerGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-  },
-  providerOption: {
-    alignItems: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.border.light,
-    backgroundColor: colors.background.secondary,
-    minWidth: 100,
-  },
-  providerSelected: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primary + '10',
-  },
-  providerLabel: {
-    fontSize: 12,
-    color: colors.text.secondary,
-    marginTop: 4,
-    textAlign: 'center',
-  },
-  providerLabelSelected: {
-    color: colors.primary,
-    fontWeight: '600',
   },
 });
 

@@ -59,8 +59,8 @@ const passengerFeatures: TutorialSlide[] = [
   {
     id: '3',
     icon: 'payments',
-    title: 'Flexible Payments',
-    description: 'Pay with cash or digital wallet. Choose the method that works best for you.',
+    title: 'Simple Payments',
+    description: 'Pay your driver in cash. You both confirm the payment in the app.',
     color: '#FF9800',
   },
   {
