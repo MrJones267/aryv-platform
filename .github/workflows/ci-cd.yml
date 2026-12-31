@@ -178,12 +178,12 @@ jobs:
           test -f admin-panel/dist/index.html || { echo "::error::admin-panel/dist/index.html missing after build"; exit 1; }
           test -f admin-panel/dist/_headers   || { echo "::error::_headers missing — security headers would not be served"; exit 1; }
 
-  # ── Mobile app: type-check and lint ───────────────────────────────────────
+  # ── Mobile app: type-check, lint and tests ─────────────────────────────────
   # Not an npm workspace (React Native is kept out of the root install), so it
   # installs from its own lockfile. App changes reached main unchecked; this
   # does not build an APK, which needs the Android toolchain.
   mobile-app:
-    name: Mobile app (type-check, lint)
+    name: Mobile app (type-check, lint, test)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -200,5 +200,8 @@ jobs:
         run: npm run type-check
       - name: Lint (errors fail the job; warnings are reported)
         run: npm run lint
+      # These ran nowhere, so two Button tests stayed broken unnoticed.
+      - name: Test
+        run: npm test -- --ci
 
   # ai-services (Python) still has no CI job; it is not deployed.
