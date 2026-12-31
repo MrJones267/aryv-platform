@@ -2,7 +2,7 @@
  * @fileoverview Payment Method Selector with cash payment option
  * @author Oabona-Majoko
  * @created 2025-01-25
- * @lastModified 2025-01-25
+ * @lastModified 2026-12-31
  */
 
 import React, { useState, useEffect } from 'react';
@@ -144,20 +144,10 @@ const PaymentMethodSelector: React.FC<PaymentMethodSelectorProps> = ({
       disabled: true,
       disabledReason: t('paySel.cardReason'),
     },
-    {
-      id: 'mobile_money',
-      title: t('paySel.mobileMoney'),
-      subtitle: 'Orange Money, M-Pesa, MTN MoMo, FNB eWallet',
-      icon: 'phone-android',
-      available: true,
-    },
-    {
-      id: 'wallet',
-      title: t('paySel.wallet'),
-      subtitle: t('paySel.walletSub'),
-      icon: 'account-balance-wallet',
-      available: true,
-    },
+    // Mobile money and the ARYV wallet are not offered. No mobile money provider
+    // is connected, so a rider who chose it waited for a prompt that never came
+    // while the seat stayed pending; and the wallet cannot be topped up. Add
+    // each back here once a payment made with it can really settle.
   ];
 
   const handleMethodPress = (method: PaymentMethodOption) => {
@@ -294,14 +284,6 @@ const PaymentMethodSelector: React.FC<PaymentMethodSelectorProps> = ({
         </View>
       )}
 
-      {selectedMethod === 'mobile_money' && (
-        <View style={styles.cashNotice}>
-          <Icon name="phone-android" size={16} color={colors.primary} />
-          <Text style={styles.cashNoticeText}>
-            You'll receive a USSD prompt on your phone to confirm the payment of {displayAmount}. Supported: Orange Money, M-Pesa, MTN MoMo, FNB eWallet.
-          </Text>
-        </View>
-      )}
     </View>
   );
 };

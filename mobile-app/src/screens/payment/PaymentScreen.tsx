@@ -156,9 +156,6 @@ const PaymentScreen: React.FC = () => {
           <Text style={styles.balanceTitle}>{t('ui.walletBalance')}</Text>
         </View>
         <Text style={styles.balanceAmount}>P{getWalletBalance().toFixed(2)}</Text>
-        <TouchableOpacity style={styles.topUpButton}>
-          <Text style={styles.topUpButtonText}>{t('ui.topUpWallet')}</Text>
-        </TouchableOpacity>
       </View>
 
       {/* Active Escrows Summary */}
@@ -404,17 +401,6 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: colors.success,
     marginBottom: 16,
-  },
-  topUpButton: {
-    backgroundColor: colors.primary,
-    paddingHorizontal: 24,
-    paddingVertical: 8,
-    borderRadius: 20,
-  },
-  topUpButtonText: {
-    color: colors.text.inverse,
-    fontSize: 14,
-    fontWeight: '600',
   },
   escrowSummary: {
     backgroundColor: colors.warning + '20',
