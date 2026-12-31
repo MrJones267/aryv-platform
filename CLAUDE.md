@@ -4,22 +4,36 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-ARYV is a comprehensive ride-sharing platform with integrated public transport and courier services, featuring AI-powered matching and blockchain-based package delivery. Currently in active development with admin panel complete and backend foundation ready.
+ARYV is a ride-sharing (carpooling) and courier platform, starting in Botswana. The API, admin panel and public website are live in production. The Android app is built but not yet on Google Play. See [Current Status](#current-status).
+
+The product was first called "Hitch"; the name survives in some identifiers and older documents.
 
 ## Technology Stack
 
-**Expected Stack** (based on development guidelines):
-- **Backend**: Node.js with TypeScript, Express.js
-- **Database**: PostgreSQL with PostGIS extension for geospatial queries
-- **Frontend Mobile**: React Native for cross-platform development
-- **Frontend Admin**: React with TypeScript
-- **Real-time**: Socket.io for live tracking and chat
-- **AI Services**: Python with TensorFlow/PyTorch for ML algorithms
-- **Blockchain**: Ethereum/Polygon for smart contracts (Solidity)
-- **Infrastructure**: Docker with docker-compose
-- **Cloud**: AWS/GCP for deployment
-- **Cache**: Redis for session management and real-time data
-- **Testing**: Jest for unit tests, Supertest for API tests, Detox for E2E mobile tests
+- **Backend**: Node.js 20, TypeScript, Express, Sequelize, Socket.io
+- **Database**: PostgreSQL with PostGIS; SQL migrations in `backend/migrations/`
+- **Cache**: Redis
+- **Mobile**: React Native 0.72, Redux Toolkit. Android only so far; the iOS project is not set up for release
+- **Admin panel**: React, TypeScript, Vite
+- **Website**: static HTML and CSS, no scripts (see `docs/WEBSITE.md`)
+- **Files, email, push**: Cloudflare R2, Cloudflare Email, Firebase Cloud Messaging
+- **Tests**: Jest (backend, admin, mobile). No working end-to-end suite
+
+Not in use, whatever older documents say:
+- **Blockchain**: dropped. Courier agreements are handled by the backend
+- **Python AI (`ai-services/`)**: not deployed and not in CI. Pricing, demand and matching are database queries; see `docs/AI.md`
+- **AWS/GCP and self-hosted Docker**: production does not run on them
+
+### Deployment
+
+| Part | Host | How |
+|---|---|---|
+| API | Railway (`api.aryv-app.com`) | Automatically from `main` |
+| Admin panel | Cloudflare Pages (`admin.aryv-app.com`) | `deploy-admin.yml`, from `main` |
+| Website | Cloudflare Pages (`aryv-app.com`) | Automatically; publishes every file in `website/` |
+| Android app | Built by hand on Windows | `gradlew assembleRelease` |
+
+Merging backend changes to `main` restarts production. Migrations are **not** run by the deploy: run them first, or the new build may refuse to start.
 
 ## Claude Code Initialization Protocol
 
@@ -52,49 +66,48 @@ READY FOR DEVELOPMENT: [YES/NO]
 
 ## Development Commands
 
-The project is not yet initialized, but based on the development guidelines, these commands are expected:
+**The root `npm test`, `npm run lint`, `npm run type-check` and `npm run build` only print a message.** They check nothing. Use the commands below.
 
 ```bash
-# Core Development Workflow
-npm test                      # Run unit tests
-npm run lint                  # Code linting (ESLint + Prettier)
-npm run type-check           # TypeScript type checking
-npm run build                # Production build
-npm run dev                  # Development server with hot reload
+# Install (backend, admin-panel and shared are one npm workspace)
+npm ci
 
-# Comprehensive Testing
-npm run test:all             # Full test suite (unit + integration + e2e)
-npm run test:unit            # Unit tests only
-npm run test:integration     # Integration tests
-npm run test:e2e            # End-to-end tests
-npm run test:watch          # Tests in watch mode
-npm run coverage            # Test coverage report
+# Backend
+npm run dev --workspace backend
+npm run type-check --workspace backend
+npm run build --workspace backend
+npm test --workspace backend                   # unit + contract, no database needed
+npm run test:integration --workspace backend   # needs PostgreSQL and Redis
+npm run lint --workspace backend               # not run in CI
 
-# Quality Assurance
-npm run security-audit       # Security vulnerability scan
-npm run performance-test     # Performance benchmarks
-npm audit                   # NPM audit for vulnerabilities
-npm run validate            # Run all quality checks
+# Admin panel
+npm run dev --workspace admin-panel
+npm run type-check --workspace admin-panel
+npm test --workspace admin-panel -- --ci
+npm run build --workspace admin-panel
 
-# Infrastructure
-docker-compose up --build    # Start all services
-docker-compose down          # Stop all services
-docker-compose logs         # View service logs
-docker-compose ps           # Check service status
+# Shared
+npm run type-check --workspace shared
+npm run build --workspace shared
+
+# Mobile app (its own package-lock.json, outside the workspace)
+cd mobile-app
+npm ci --legacy-peer-deps
+npm run type-check
+npm run lint
+npm test -- --ci
+npm run build:android          # APK; needs the release keystore
+npm run build:android:bundle   # AAB for Google Play
+
+# Security gate used by CI
+npm audit --workspace backend --omit=dev --audit-level=high
 
 # Database
-npm run db:migrate          # Run database migrations
-npm run db:seed            # Seed database with test data
-npm run db:reset           # Reset database
+npm run db:migrate:status --workspace backend  # always check this first
+npm run db:migrate --workspace backend         # applies every pending file
 
-# AI Services (when implemented)
-npm run ai:train           # Train ML models
-npm run ai:test            # Test AI services
-
-# Blockchain (when implemented)
-npm run contracts:compile   # Compile smart contracts
-npm run contracts:deploy   # Deploy smart contracts
-npm run contracts:test     # Test smart contracts
+# Local PostgreSQL and Redis
+docker-compose up -d postgres redis
 ```
 
 ## Mandatory Task Execution Template
@@ -138,30 +151,22 @@ TASK STATUS: [PLANNING/IN_PROGRESS/VERIFICATION/COMPLETE]
 
 ## Code Architecture
 
-### Expected Project Structure
+### Project Structure
 ```
 aryv-platform/
-├── mobile-app/                 # React Native application
-│   ├── src/
-│   │   ├── screens/           # All app screens
-│   │   ├── components/        # Reusable UI components
-│   │   ├── navigation/        # App navigation setup
-│   │   ├── services/          # API services and utilities
-│   │   ├── store/            # State management (Redux/Context)
-│   │   └── types/            # TypeScript type definitions
-├── backend/                    # Node.js backend services
-│   ├── src/
-│   │   ├── controllers/       # Request handlers
-│   │   ├── models/           # Database models (Sequelize)
-│   │   ├── routes/           # API route definitions
-│   │   ├── middleware/       # Authentication, validation, etc.
-│   │   ├── services/         # Business logic
-│   │   └── utils/            # Helper functions
-├── admin-panel/               # React admin interface
-├── ai-services/              # Python ML services
-├── blockchain/               # Smart contracts and Web3 integration
-├── shared/                   # Shared utilities and types
-└── docker-compose.yml        # Development environment
+├── backend/                 # Express API and Socket.io
+│   ├── migrations/          # SQL migrations, applied in order
+│   └── src/                 # controllers, models, routes, services, middleware,
+│                            # scripts (migrate, create-admin), tests
+├── admin-panel/             # React admin interface
+├── mobile-app/              # React Native app
+│   └── src/                 # screens, components, navigation, services, store,
+│                            # i18n (English, Setswana, Afrikaans)
+├── website/                 # Public site; every file here is published
+├── shared/                  # Shared types and utilities
+├── ai-services/             # Python prototype, not deployed
+├── docs/                    # Architecture, legal, operations
+└── .github/workflows/       # CI and the admin panel deploy
 ```
 
 ### Development Principles
@@ -285,14 +290,10 @@ Breaking Changes: [if any]
 Closes #issue-number
 ```
 
-### Pre-commit Requirements
-```bash
-# These checks must pass before any commit:
-npm run lint                 # ESLint + Prettier
-npm run type-check          # TypeScript compilation
-npm test                    # All tests
-npm run security-audit      # Security scan
-```
+### Before Opening a Pull Request
+Run the type-check, lint and tests for each part you changed, using the real commands under [Development Commands](#development-commands). No pre-commit hook is installed.
+
+Open pull requests against `main`. A stale `master` branch exists, and CI ignores pull requests into it.
 
 ## Quality Requirements
 
@@ -309,48 +310,28 @@ Each feature is complete only when ALL criteria are met:
 - [ ] **No Regressions**: Existing features still work
 
 ### Quality Gates Checklist
-```bash
-# Run these checks after every significant change:
-□ npm test                    # All tests passing
-□ npm run coverage           # Coverage above 80%
-□ npm run lint              # No linting errors
-□ npm run type-check        # No TypeScript errors
-□ npm run security-audit    # No critical vulnerabilities
-□ npm run build             # Production build successful
-□ docker-compose up         # All services start successfully
-```
+CI runs these on every pull request into `main`:
+- Backend: type-check, build, unit and contract tests
+- Backend integration tests, with PostgreSQL and Redis
+- Backend production dependencies: no high or critical advisories
+- Admin panel: type-check, tests, build
+- Shared: type-check, build
+- Mobile app: type-check, lint, tests
 
-## Phase-Based Development
+CI does **not** build the Android app, run end-to-end tests or measure coverage, so check app changes on a phone.
 
-### Phase 0: Project Setup
-- [ ] Technology stack implementation
-- [ ] Docker environment setup
-- [ ] CI/CD pipeline configuration
-- [ ] Development tooling setup
+## Phases
 
-### Phase 1: Core Backend & Database
-- [ ] Database schema design and implementation
-- [ ] Authentication system
-- [ ] Core API endpoints
-- [ ] Security middleware
-
-### Phase 2: Mobile App Foundation
-- [ ] React Native project setup
-- [ ] Navigation structure
-- [ ] Core user interfaces
-- [ ] API integration
-
-### Phase 3: Ride Lifecycle
-- [ ] Ride creation and search
-- [ ] Booking system
-- [ ] Real-time tracking with Socket.io
-- [ ] Payment integration
-
-### Phases 4-7: Advanced Features
-- [ ] AI matching and pricing services
-- [ ] Blockchain courier service
-- [ ] Admin panel
-- [ ] Production deployment
+| Phase | Status |
+|---|---|
+| 0. Project setup | Done |
+| 1. Backend and database | Done, live |
+| 2. Mobile app | Done for Android |
+| 3. Ride lifecycle | Done, except electronic payments |
+| 4. Courier service | Done, cash on delivery |
+| 5. Admin panel | Done, live |
+| 6. Google Play launch | **Current**; see `GO_LIVE_CHECKLIST.md` |
+| 7. iOS, public transport, loyalty, machine learning | Not started; after the Android launch |
 
 ## Emergency Protocols
 
@@ -379,11 +360,18 @@ MANDATORY RESET:
 
 ## Current Status
 
-**Project Phase**: Phase 3 - Admin Panel Complete, Backend Foundation Ready
-**Implementation Status**: Admin Panel Production Ready + Backend API Foundation
-**Last Updated**: January 25, 2025
-**Next Milestone**: Full Backend API Implementation
-**Current Priority**: Complete backend integration and database implementation
+**Last updated**: 31 December 2026. `GO_LIVE_CHECKLIST.md` is the one current checklist. Other status, "complete" and "ready" files in this repository are historical.
+
+**Working**: rides, bookings, ride requests, courier, chat, calls, ID verification, SOS, admin panel, public website.
+
+**Blocking the Google Play launch**:
+1. The app targets Android API 34. Google Play requires API 36, and 16 KB page support, which needs React Native 0.77 or later
+2. Rotation of the credentials once published in this public repository is not confirmed; see `docs/SECRET-ROTATION.md`
+3. The privacy policy and terms have not had a legal review
+
+**Known limits**:
+- Cash is the only payment method that works end to end. The mobile money integrations are stubs, cards are not accepted, the wallet cannot be topped up, and payouts return "not available"
+- Do not offer a payment method in the app until a payment made with it can settle
 
 ## Success Metrics
 
@@ -407,12 +395,13 @@ MANDATORY RESET:
 5. **Progressive Enhancement**: Each phase builds on the previous
 6. **No Shortcuts**: Follow all guidelines and quality gates religiously
 
-## Contact and Support
+## Further Reading
 
-For questions about development guidelines or architectural decisions, refer to:
-- `.claude/development-guidelines.md` - Comprehensive development standards
-- `.claude/compliance-system.md` - Quality enforcement procedures
-- `docs/architecture.md` - System architecture documentation (when created)
+- `GO_LIVE_CHECKLIST.md` - What is left before launch
+- `.claude/claude.md` - Development guidelines
+- `docs/API.md`, `docs/AI.md`, `docs/WEBSITE.md` - How each part works
+- `docs/SECRET-ROTATION.md` - Exposed credentials and what to rotate
+- `docs/legal/` - Policy drafts and the Google Play data safety answers
 
 ---
 

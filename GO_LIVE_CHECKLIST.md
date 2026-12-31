@@ -1,146 +1,110 @@
-# ARYV — Go-Live & App Store Launch Checklist
+# ARYV: Go-Live Checklist
 
-**Goal:** Ship ARYV to production and publish on the Apple App Store and Google Play Store.
+**Goal:** publish the Android app on Google Play. iOS follows later.
 **Owner:** Oabona-Majoko
-**Last updated:** 2026-06-17
+**Last updated:** 31 December 2026
 
-Legend: `[ ]` = to do · `[~]` = in progress · `[x]` = done · 🔴 = blocker · 🟡 = important · 🟢 = nice-to-have
+`[x]` done and checked · `[~]` partly done · `[ ]` to do, or not confirmed · 🔴 blocks launch · 🟡 important · 🟢 nice to have
 
----
+Tick an item only when you have seen it work. Items marked *not confirmed* may already be done, but nothing in the repository shows it.
 
-## 0. Pre-Launch Foundations (do first)
+## What blocks the launch
 
-- [ ] 🔴 Lock down a production-ready `main` branch (merge `ci/modernize-pipeline`)
-- [ ] 🔴 Confirm CI is green (unit gate, build, lint, type-check)
-- [ ] 🔴 All secrets moved to env/secret manager — none committed to git
-- [ ] 🔴 `npm audit` shows zero critical/high vulnerabilities
-- [ ] 🟡 Tag a release candidate (e.g. `v1.0.0-rc.1`)
-- [ ] 🟡 Remove investor/financial docs from the app repo or move to a private repo
-      (`ARYV_INVESTMENT_PROPOSAL.*`, `ARYV_Financial_Projections.xlsx`, `ARYV_ONE_PAGER.*`)
+1. Confirm the exposed credentials were rotated (section 1)
+2. Upgrade React Native and target Android API 36 (section 4)
+3. Legal review of the policies (section 3)
+4. Test on real phones against production (section 6)
+5. Play Console setup and closed testing (section 5)
 
----
+## 1. Security and repository
 
-## 1. Backend Production Readiness
+- [ ] 🔴 Rotate every credential in `docs/SECRET-ROTATION.md`. *Not confirmed*; the last record, 26 August 2026, lists several as not rotated
+- [x] 🔴 No live environment files tracked in git (they remain in its history)
+- [x] 🔴 No high or critical advisories in the backend's production dependencies
+- [ ] 🟡 Clear the high and critical advisories in the mobile app
+- [ ] 🟡 Make the repository private, if it does not need to be public
+- [x] 🟡 GitHub secret scanning and push protection on
+- [ ] 🟡 Branch protection on `main`
+- [ ] 🟢 Tag a release candidate (no tags exist)
 
-- [ ] 🔴 Provision production database (PostgreSQL + PostGIS) with backups enabled
-- [ ] 🔴 Run and verify all DB migrations against production
-- [ ] 🔴 Provision production Redis (sessions / real-time)
-- [ ] 🔴 Set all production env vars (DB, Redis, JWT secret, payment keys, maps API)
-- [ ] 🔴 Enable HTTPS/TLS on the API domain
-- [ ] 🟡 Configure CORS for production mobile/web origins only
-- [ ] 🟡 Rate limiting + helmet enabled on all public endpoints
-- [ ] 🟡 Health check endpoint (`/health`) wired to uptime monitoring
-- [ ] 🟡 Structured logging + error tracking (e.g. Sentry) in production
-- [ ] 🟡 Load/performance test critical endpoints (target < 200ms)
-- [ ] 🟢 Automated daily DB backup + tested restore procedure
-- [ ] 🟢 Staging environment mirrors production for final QA
+## 2. Backend and operations
 
----
+- [x] 🔴 API live over HTTPS, with PostgreSQL and Redis healthy
+- [x] 🔴 Admin panel and website live
+- [~] 🔴 Migrations applied in production. Confirm 039 to 044 with `db:migrate:status`
+- [ ] 🔴 Database backups running, and a restore tested. *Not confirmed*; only scripts exist
+- [x] 🟡 Security headers and rate limiting on the live API
+- [x] 🟡 Production refuses to start without `CORS_ORIGIN`
+- [ ] 🟡 Uptime monitoring on `/health`, with alerts. *Not confirmed*
+- [ ] 🟡 Server error tracking. A Sentry setting exists, but nothing uses it
+- [ ] 🟡 Load test the main endpoints (target under 200 ms)
+- [ ] 🟢 Staging environment
 
-## 2. Payments & Compliance
+## 3. Payments and legal
 
-- [ ] 🔴 Switch payment provider (Stripe/etc.) from test to **live** keys
-- [ ] 🔴 Verify real end-to-end transaction in production
-- [ ] 🔴 Configure payout/settlement accounts for drivers
-- [ ] 🟡 Refund + dispute flow tested
-- [ ] 🟡 PCI compliance: confirm no raw card data touches your servers
-- [ ] 🟡 Webhook signatures verified (no unauthenticated webhook handlers)
+- [x] 🔴 Cash payment, confirmed by both rider and driver
+- [~] 🔴 Launch cash only: the app must not offer mobile money or the wallet, in the build that ships
+- [ ] 🟡 Decide what to do with bookings left pending by mobile money
+- [ ] 🟢 Connect one mobile money provider, then wallet top-up and driver payouts (after launch)
+- [x] 🔴 Privacy Policy and Terms published
+- [x] 🔴 Account deletion page published
+- [ ] 🔴 Legal review of both, for Botswana's Data Protection Act and the GDPR where it applies
+- [ ] 🔴 Settle the open points: hosting regions, and how long financial records are kept
+- [ ] 🟡 Fill the `[CONFIRM]` markers in `docs/legal/`
+- [ ] 🟡 Consent for Firebase Analytics and Crashlytics, which are always on
+- [ ] 🟡 Insurance and liability for ride-sharing reviewed
+- [ ] 🟡 New Setswana and Afrikaans payment wording read by a fluent speaker
 
----
+## 4. Android app
 
-## 3. Legal & Policy (required for store approval)
+- [ ] 🔴 Upgrade React Native from 0.72 to 0.77 or later
+- [ ] 🔴 Target API 36 (now 34), with 16 KB page support
+- [x] 🔴 App points at the production API
+- [x] 🔴 App icon and splash screen in place
+- [x] 🔴 Release builds refuse to use the debug signing key
+- [ ] 🔴 Confirm the application ID `com.aryvmobile`. It is permanent once published
+- [ ] 🔴 Keep a safe backup of the upload keystore. *Not confirmed*
+- [~] 🔴 Version is 1.0.0, build 1. Raise the build number for every upload
+- [ ] 🟡 Remove the development hosts from `network_security_config.xml`
+- [x] 🟡 No background-location permission; tracking uses a foreground service
+- [ ] 🟢 Deep links (none set up)
 
-- [ ] 🔴 Privacy Policy published at a public URL
-- [ ] 🔴 Terms of Service / EULA published at a public URL
-- [ ] 🔴 Data deletion / account deletion mechanism (required by both stores)
-- [ ] 🟡 Driver agreement + passenger terms
-- [ ] 🟡 GDPR/POPIA data-handling review (consent, data export, retention)
-- [ ] 🟡 Insurance / liability terms for ride-sharing reviewed with legal
-- [ ] 🟢 Cookie/tracking disclosure if using analytics
+## 5. Google Play
 
----
+None of this can be checked from the repository.
 
-## 4. Mobile App — Build & Configuration
+- [ ] 🔴 Developer account active, app created
+- [ ] 🔴 Signed AAB uploaded, Play App Signing on
+- [ ] 🔴 Data safety form. Answers are drafted in `docs/legal/play-data-safety.md`; recheck its payment and microphone rows
+- [ ] 🔴 Closed testing completed, if Play requires it for the account
+- [ ] 🔴 Demo account for reviewers
+- [ ] 🟡 Declare the location foreground service
+- [ ] 🟡 Content rating, target audience and ads declaration
+- [~] 🟡 Store listing: icon and feature graphic exist; screenshots and text to finish
+- [ ] 🔴 Submit, answer the review, then roll out in stages
 
-- [ ] 🔴 Set app version + build number (`1.0.0` / build `1`)
-- [ ] 🔴 Point app to **production** API URL (no localhost/staging)
-- [ ] 🔴 Final app name, bundle ID (iOS) and package name (Android) locked
-      (e.g. `com.aryv.app`) — these are permanent once published
-- [ ] 🔴 App icon (all required sizes) + adaptive icon (Android)
-- [ ] 🔴 Splash screen
-- [ ] 🟡 Configure deep links / universal links
-- [ ] 🟡 Push notifications (APNs cert / FCM) configured for production
-- [ ] 🟡 Crash reporting in release builds
-- [ ] 🟡 Remove all debug logging, dev menus, and test accounts
-- [ ] 🟡 Request only the permissions actually used (location, camera, notifications)
-- [ ] 🟢 Test on a range of real devices (low-end Android + recent iPhone)
+## 6. Test on real phones, against production
 
----
+Use the exact build that will be uploaded, on at least one low-end Android phone.
 
-## 5. Apple App Store (iOS)
+- [ ] 🔴 Sign up, sign in, sign out, reset password
+- [ ] 🔴 Offer, search, book, start and finish a ride, with the pickup PIN
+- [ ] 🔴 Cash payment confirmed by both sides
+- [ ] 🔴 Live tracking, including with the screen off
+- [ ] 🔴 Push notification received
+- [ ] 🔴 SOS reaches the emergency contacts and the admin panel
+- [ ] 🔴 Courier: send, pick up, deliver with the code
+- [ ] 🔴 Driver documents uploaded and approved
+- [ ] 🟡 Chat and in-app calls
+- [ ] 🟡 Account deletion
+- [ ] 🟡 No network, and a request that fails
 
-- [ ] 🔴 Apple Developer Program membership ($99/yr) active
-- [ ] 🔴 App created in App Store Connect
-- [ ] 🔴 Signing certs + provisioning profiles (or use EAS/automatic signing)
-- [ ] 🔴 Production release build (`.ipa`) uploaded via Xcode/Transporter/EAS
-- [ ] 🔴 App Privacy "Nutrition Label" filled out (data collection disclosure)
-- [ ] 🟡 Screenshots for required device sizes (6.7", 6.5", 5.5", iPad if supported)
-- [ ] 🟡 App description, keywords, subtitle, promotional text
-- [ ] 🟡 Support URL + marketing URL
-- [ ] 🟡 Age rating questionnaire completed
-- [ ] 🟡 Demo account credentials for Apple reviewers (rides need a working login)
-- [ ] 🟡 Background location justification (ride tracking — common rejection point)
-- [ ] 🔴 Submit for review → respond to any rejections → release
+## 7. Launch
 
----
+- [ ] 🟡 Support address answered, and someone watching for the first 48 hours
+- [ ] 🟡 Rollback plan written
+- [ ] 🟢 Email the launch list, then delete it as the Privacy Policy promises (`docs/WEBSITE.md`)
 
-## 6. Google Play Store (Android)
+## Later: iOS
 
-- [ ] 🔴 Google Play Developer account ($25 one-time) active
-- [ ] 🔴 App created in Play Console
-- [ ] 🔴 Signed release **AAB** (Android App Bundle) uploaded
-- [ ] 🔴 Play App Signing enrolled
-- [ ] 🔴 Data Safety form completed (data collection/sharing disclosure)
-- [ ] 🟡 Store listing: title, short + full description, screenshots, feature graphic
-- [ ] 🟡 Content rating questionnaire (IARC)
-- [ ] 🟡 Target audience + ads declaration
-- [ ] 🟡 Background location permission declaration form (Play reviews this strictly)
-- [ ] 🟡 Demo account for reviewers
-- [ ] 🟡 Closed testing track (min testers) before production — newer Play requirement
-- [ ] 🔴 Submit to production track → respond to review → roll out
-
----
-
-## 7. Final QA & Smoke Test (against production)
-
-- [ ] 🔴 Sign up → log in → log out
-- [ ] 🔴 Create a ride / search a ride
-- [ ] 🔴 Book a ride end-to-end
-- [ ] 🔴 Real-time tracking works
-- [ ] 🔴 Real payment processes and shows correctly
-- [ ] 🔴 Push notification received on a real device
-- [ ] 🟡 Account deletion works
-- [ ] 🟡 Error states (no network, payment fail) handled gracefully
-
----
-
-## 8. Launch Day & Post-Launch
-
-- [ ] 🟡 Monitoring dashboards + alerts live (errors, latency, uptime)
-- [ ] 🟡 On-call / incident response plan for first 48h
-- [ ] 🟡 Support channel ready (email / in-app)
-- [ ] 🟢 Rollback plan documented (revert deploy, app store phased rollout)
-- [ ] 🟢 Use phased/staged rollout (Play) and gradual release to limit blast radius
-- [ ] 🟢 Announce launch (marketing, social, landing page)
-- [ ] 🟢 Plan v1.0.1 fast-follow for early bug fixes
-
----
-
-### Critical-path summary (the 🔴 must-dos)
-1. Backend live on HTTPS with prod DB/Redis + migrations + secrets
-2. Live payments verified with a real transaction
-3. Privacy Policy, Terms, and account deletion published
-4. Production app builds pointing at prod API, correct version/bundle IDs
-5. Store accounts + signed builds uploaded with privacy disclosures
-6. Demo accounts + background-location justification for reviewers
-7. Submit → pass review → release
+Not started. The project still has the old ID `com.hitchmobile.app`, and needs a Mac and an Apple Developer account.
